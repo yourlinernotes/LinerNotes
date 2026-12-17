@@ -177,3 +177,18 @@ jobs:
           else
             echo "::warning::⚠️ Spotify sp_dc TOTP — HTTP $code (expected 401): SPOTIFY_TOTP_SECRET may have rotated — refresh it"
           fi
+
+  # GitHub switches scheduled workflows off after 60 days without a commit (it did on 25 Oct 2026,
+  # two months after the last push). Re-enabling both through the API on every daily run keeps them alive.
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the scheduled workflows enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in api-canary.yml keep-warm.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable" && echo "enabled $wf"
+          done
